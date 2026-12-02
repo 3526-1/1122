@@ -1,0 +1,38 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          cache: true
+
+      - name: Scaffold iOS platform & install dependencies
+        run: |
+          flutter create --platforms=ios .
+          flutter pub get
+
+      # 方案 A：先验证编译是否通过（生成未签名的 Runner.app，无法直接装入非越狱 iPhone）
+      - name: Build iOS (no codesign check)
+        run: flutter build ios --release --no-codesign
+
+      # 方案 B：已配置 Apple 证书与描述文件时，取消下面注释并替换为正式签名步骤后导出 .ipa
+      # - name: Build IPA
+      #   run: flutter build ipa --release --export-method development
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-output
+          path: build/ios/
